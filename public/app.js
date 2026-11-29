@@ -202,11 +202,32 @@ function setCalendar(src) {
   frame.src = src;
 }
 
+// הודעות: פס צהוב למעלה כל זמן שההודעה בתוקף, וחלון קופץ גדול כשהודעה מופיעה בפעם הראשונה
+const SEEN_KEY = 'family-board-seen-messages';
+let popupQueue = [], popupTimer = null;
 function setMessages(msgs) {
-  if (!msgs.length) return hideEl('messages-bar');
-  $('messages-text').innerHTML = msgs.map(m => `<span class="msg-item">${esc(m.text)}</span>`).join('');
-  showEl('messages-bar');
+  if (!msgs.length) hideEl('messages-bar');
+  else {
+    $('messages-text').innerHTML = msgs.map(m => `<span class="msg-item">${esc(m.text)}</span>`).join('');
+    showEl('messages-bar');
+  }
+  let seen = [];
+  try { seen = JSON.parse(storageGet(SEEN_KEY) || '[]'); } catch {}
+  const fresh = msgs.filter(m => !seen.includes(m.id));
+  if (!fresh.length) return;
+  storageSet(SEEN_KEY, JSON.stringify([...seen, ...fresh.map(m => m.id)].slice(-100)));
+  popupQueue.push(...fresh.map(m => m.text));
+  if ($('popup-msg').classList.contains('hidden')) nextPopup();
 }
+function nextPopup() {
+  clearTimeout(popupTimer);
+  const text = popupQueue.shift();
+  if (text === undefined) return hideEl('popup-msg');
+  $('popup-text').textContent = text;
+  showEl('popup-msg');
+  popupTimer = setTimeout(nextPopup, 60 * 1000); // נסגר לבד אחרי דקה
+}
+function closePopup() { nextPopup(); }
 
 // ── PIN – יתרה של ילד ────────────────────────────────────────────────────
 function openPinModal() {

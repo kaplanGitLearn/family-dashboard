@@ -1,6 +1,6 @@
 // Service worker: lets the app install as a full-screen app and shows the last
 // screen when the network drops. API calls always go to the network.
-const CACHE = 'family-board-v1';
+const CACHE = 'family-board-v2';
 const SHELL = ['/', '/index.html', '/app.js', '/tailwind.css', '/icon.svg', '/manifest.webmanifest'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
