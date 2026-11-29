@@ -1,0 +1,13 @@
+{
+  "name": "family-dashboard",
+  "version": "1.0.0",
+  "description": "לוח משפחתי: משימות, ארנק והודעות לילדים, עם חיבור ל-Claude",
+  "main": "server.js",
+  "private": true,
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/*.test.js",
+    "build:css": "npx tailwindcss@3.4.17 -i styles/input.css -o public/tailwind.css --content 'public/**/*.{html,js}' --minify"
+  }
+}

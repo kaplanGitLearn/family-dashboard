@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>ניהול הלוח המשפחתי</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/tailwind.css" />
+  <style>
+    body { -webkit-tap-highlight-color: transparent; }
+    .hidden { display: none !important; }
+    .tab-btn[aria-selected="true"] { background: rgb(79 70 229); color: white; }
+    .field { width: 100%; padding: 0.5rem 0.75rem; background: rgb(51 65 85); border: 1px solid rgb(71 85 105); border-radius: 0.5rem; color: rgb(241 245 249); }
+    .field:focus { outline: none; border-color: rgb(99 102 241); }
+    .btn { padding: 0.5rem 1rem; border-radius: 0.5rem; font-weight: 600; font-size: 0.875rem; transition: background-color .15s; }
+    .btn-primary { background: rgb(79 70 229); color: white; } .btn-primary:hover { background: rgb(99 102 241); }
+    .btn-ghost { background: rgb(51 65 85); color: rgb(203 213 225); } .btn-ghost:hover { background: rgb(71 85 105); }
+    .btn-danger { background: rgb(127 29 29 / .6); color: rgb(254 202 202); } .btn-danger:hover { background: rgb(153 27 27); }
+    .card { background: rgb(30 41 59); border: 1px solid rgb(51 65 85); border-radius: 1rem; padding: 1rem; }
+    code.copy { direction: ltr; unicode-bidi: embed; word-break: break-all; }
+  </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen">
+
+  <!-- Login -->
+  <div id="login" class="hidden min-h-screen flex items-center justify-center p-4">
+    <div class="card max-w-sm w-full">
+      <div class="text-4xl text-center mb-2">🔐</div>
+      <h1 class="text-lg font-bold text-center mb-4">כניסת מנהל</h1>
+      <input id="login-code" type="password" inputmode="numeric" class="field text-center text-2xl tracking-widest mb-3" placeholder="קוד מנהל" autocomplete="off">
+      <p id="login-error" class="hidden text-red-400 text-sm text-center mb-3"></p>
+      <button class="btn btn-primary w-full" onclick="login()">כניסה</button>
+      <a href="/" class="block text-center text-sm text-indigo-400 mt-4">חזרה ללוח</a>
+    </div>
+  </div>
+
+  <!-- App -->
+  <div id="app" class="hidden max-w-5xl mx-auto p-4 pb-16">
+    <header class="flex flex-wrap items-center justify-between gap-3 mb-4">
+      <div class="flex items-center gap-2">
+        <span class="text-2xl">🛠️</span>
+        <h1 class="text-lg font-bold">ניהול הלוח המשפחתי</h1>
+      </div>
+      <a href="/" class="btn btn-primary">חזרה ללוח ←</a>
+    </header>
+
+    <nav class="flex flex-wrap gap-2 mb-4" role="tablist">
+      <button class="tab-btn btn btn-ghost" data-tab="tasks">📋 משימות</button>
+      <button class="tab-btn btn btn-ghost" data-tab="wallet">💰 ארנק</button>
+      <button class="tab-btn btn btn-ghost" data-tab="messages">📢 הודעות</button>
+      <button class="tab-btn btn btn-ghost" data-tab="children">👨‍👩‍👧‍👦 ילדים</button>
+      <button class="tab-btn btn btn-ghost" data-tab="claude">🤖 חיבור ל-Claude</button>
+      <button class="tab-btn btn btn-ghost" data-tab="settings">⚙️ הגדרות</button>
+    </nav>
+
+    <!-- Tasks -->
+    <section id="tab-tasks" class="tab space-y-4">
+      <div class="card">
+        <h2 class="font-bold mb-3">הוספת משימה</h2>
+        <div class="grid grid-cols-2 md:grid-cols-5 gap-2">
+          <select id="t-child" class="field child-select"></select>
+          <input id="t-text" class="field md:col-span-2" placeholder="תיאור המשימה">
+          <input id="t-date" type="date" class="field">
+          <input id="t-time" type="time" class="field">
+        </div>
+        <div class="flex items-center gap-3 mt-3 flex-wrap">
+          <label class="text-sm text-slate-300 flex items-center gap-2"><input id="t-repeat" type="checkbox"> לחזור כל שבוע, עד</label>
+          <input id="t-until" type="date" class="field" style="width:auto">
+          <button class="btn btn-primary mr-auto" onclick="addTask()">הוספה</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="flex items-center justify-between gap-2 mb-3 flex-wrap">
+          <h2 class="font-bold">משימות</h2>
+          <div class="flex gap-2 items-center">
+            <select id="t-filter-child" class="field child-select-all" style="width:auto"></select>
+            <select id="t-filter-range" class="field" style="width:auto">
+              <option value="upcoming">מהיום והלאה</option>
+              <option value="past">עבר</option>
+              <option value="all">הכל</option>
+            </select>
+          </div>
+        </div>
+        <div id="tasks-list" class="divide-y divide-slate-700"></div>
+      </div>
+    </section>
+
+    <!-- Wallet -->
+    <section id="tab-wallet" class="tab hidden space-y-4">
+      <div class="card">
+        <h2 class="font-bold mb-3">יתרות</h2>
+        <div id="balances" class="grid grid-cols-2 md:grid-cols-4 gap-2"></div>
+      </div>
+      <div class="card">
+        <h2 class="font-bold mb-3">תנועה חדשה</h2>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
+          <select id="w-child" class="field child-select"></select>
+          <input id="w-amount" type="number" step="any" class="field" placeholder="סכום (מינוס = הוצאה)">
+          <input id="w-note" class="field" placeholder="עבור">
+          <button class="btn btn-primary" onclick="addWallet()">הוספה</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-bold">היסטוריה</h2>
+          <select id="w-filter-child" class="field child-select-all" style="width:auto"></select>
+        </div>
+        <div id="wallet-list" class="divide-y divide-slate-700"></div>
+      </div>
+    </section>
+
+    <!-- Messages -->
+    <section id="tab-messages" class="tab hidden space-y-4">
+      <div class="card">
+        <h2 class="font-bold mb-1">הודעה קצרה בראש המסך</h2>
+        <p class="text-xs text-slate-400 mb-3">למשל: "יוגב, אין היום ת"ת". ההודעה נעלמת לבד אחרי מספר השעות שבחרת.</p>
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-2">
+          <input id="m-text" class="field md:col-span-2" placeholder="תוכן ההודעה">
+          <input id="m-hours" type="number" min="1" class="field" placeholder="שעות (ברירת מחדל 12)">
+          <button class="btn btn-primary" onclick="addMessage()">הוספה</button>
+        </div>
+      </div>
+      <div class="card"><h2 class="font-bold mb-3">הודעות</h2><div id="messages-list" class="divide-y divide-slate-700"></div></div>
+    </section>
+
+    <!-- Children -->
+    <section id="tab-children" class="tab hidden space-y-4">
+      <div class="card">
+        <h2 class="font-bold mb-1">ילדים</h2>
+        <p class="text-xs text-slate-400 mb-3">הקוד (4 ספרות) משמש את הילד לראות את היתרה שלו בלוח. תמונה: קישור https לתמונה (לא חובה).</p>
+        <div id="children-list" class="space-y-2"></div>
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-2 mt-4 pt-4 border-t border-slate-700">
+          <input id="c-name" class="field" placeholder="שם">
+          <input id="c-pin" class="field" inputmode="numeric" maxlength="4" placeholder="קוד (4 ספרות)">
+          <input id="c-photo" class="field" placeholder="קישור לתמונה (https://...)" dir="ltr">
+          <button class="btn btn-primary" onclick="saveChild()">הוספה</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Claude -->
+    <section id="tab-claude" class="tab hidden space-y-4">
+      <div class="card">
+        <h2 class="font-bold mb-2">🤖 עדכון הלוח מכל שיחה עם Claude</h2>
+        <p class="text-sm text-slate-300 mb-3">מוסיפים את הלוח פעם אחת כ"מחבר" ב-Claude. מאז אפשר להעביר ל-Claude הודעת וואטסאפ, הקלטה או טקסט, גם מהאפליקציה בטלפון, והוא מוסיף משימות, תנועות ארנק והודעות ישר ללוח.</p>
+        <p class="text-xs text-slate-400 mb-1">כתובת המחבר (סודית, לא לשתף):</p>
+        <div class="flex gap-2 items-center mb-4">
+          <code id="mcp-url" class="copy flex-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-emerald-300"></code>
+          <button class="btn btn-ghost" onclick="copyMcp()">העתקה</button>
+        </div>
+        <ol class="list-decimal pr-5 space-y-1 text-sm text-slate-300">
+          <li>ב-claude.ai (במחשב): <b>Settings ← Connectors ← Add custom connector</b>.</li>
+          <li>שם: <b>לוח משפחתי</b>. כתובת: הדבק את הכתובת שלמעלה. <b>Add</b>.</li>
+          <li>בשיחה חדשה (גם בטלפון) כתוב או הקלט: <i>"תוסיף ליוגב חוג טניס מחר ב-5"</i>, או העבר הודעה מוואטסאפ ל-Claude.</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- Settings -->
+    <section id="tab-settings" class="tab hidden space-y-4">
+      <div class="card space-y-3">
+        <h2 class="font-bold">כללי</h2>
+        <label class="block text-sm text-slate-300">שם המשפחה (בפינת המסך)<input id="s-family" class="field mt-1"></label>
+        <label class="block text-sm text-slate-300">כתובת הטמעה של יומן גוגל
+          <input id="s-calendar" class="field mt-1 text-xs" dir="ltr" placeholder="https://calendar.google.com/calendar/embed?src=...">
+        </label>
+        <p class="text-xs text-slate-500">ביומן גוגל: הגדרות היומן ← "שילוב היומן" ← "קוד הטמעה". מעתיקים רק את הכתובת שבתוך src="...".</p>
+        <button class="btn btn-primary" onclick="saveSettings()">שמירה</button>
+      </div>
+      <div class="card space-y-3">
+        <h2 class="font-bold">אבטחה</h2>
+        <div class="flex gap-2 items-center flex-wrap">
+          <input id="s-code" class="field" style="width:auto" inputmode="numeric" placeholder="קוד מנהל חדש">
+          <button class="btn btn-ghost" onclick="changeCode()">שינוי קוד מנהל</button>
+        </div>
+        <div class="flex gap-2 items-center flex-wrap">
+          <span id="s-devices" class="text-sm text-slate-400"></span>
+          <button class="btn btn-danger" onclick="revokeDevices()">ניתוק כל המסכים</button>
+        </div>
+      </div>
+      <div class="card space-y-3">
+        <h2 class="font-bold">ייבוא נתונים</h2>
+        <p class="text-xs text-slate-400">ייבוא קובץ JSON (למשל הקובץ שהוכן מהגיליון הישן). הנתונים מתווספים לקיימים.</p>
+        <div class="flex gap-2 items-center flex-wrap">
+          <input id="s-import" type="file" accept=".json,application/json" class="text-sm">
+          <label class="text-sm text-slate-300 flex items-center gap-2"><input id="s-replace" type="checkbox"> למחוק קודם את כל הנתונים הקיימים</label>
+          <button class="btn btn-primary" onclick="importFile()">ייבוא</button>
+        </div>
+      </div>
+      <div class="card space-y-2 text-sm text-slate-300">
+        <h2 class="font-bold">📱 מצב קיוסק בטאבלט</h2>
+        <p>יציאה מהלוח למסך הזה: <b>5 לחיצות מהירות</b> על "שם המשפחה 🏠" בפינה השמאלית העליונה, ואז קוד מנהל.</p>
+        <p class="text-slate-400">הוראות הנעילה של הטאבלט נמצאות בקובץ README בפרויקט.</p>
+      </div>
+    </section>
+  </div>
+
+  <div id="toast" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-lg shadow-lg font-semibold"></div>
+
+  <script src="/admin.js"></script>
+</body>
+</html>
