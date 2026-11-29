@@ -121,6 +121,12 @@ test('admin import and state', async () => {
   assert.equal(bad.status, 400);
 });
 
+test('screen cannot change anything', async () => {
+  const id = core.db.tasks[0].id;
+  assert.equal((await req('/api/screen/tasks/' + id + '/done', { method: 'POST', headers: device })).status, 404);
+  assert.equal((await req('/api/admin/tasks', { method: 'POST', headers: device, body: { child: 'יוגב', text: 'x', date: today() } })).status, 401);
+});
+
 test('static files and path traversal', async () => {
   assert.equal((await req('/')).status, 200);
   assert.equal((await req('/admin.html')).status, 200);

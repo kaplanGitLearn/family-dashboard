@@ -164,8 +164,6 @@ async function route(req, res) {
       if (r.success) succeed(key); else fail(key);
       return send(res, 200, r);
     }
-    const done = p.match(/^\/api\/screen\/tasks\/([\w-]+)\/done$/);
-    if (done && m === 'POST') return send(res, 200, { task: core.updateTask(done[1], { done: body.done !== false }) });
     return send(res, 404, { error: 'not_found' });
   }
 

@@ -162,7 +162,7 @@ function onDashboardData(data) {
 }
 
 function onFetchError(err) {
-  if (err.code === 'not_paired') { storageDel(DEVICE_KEY); openAdminModal('pair'); }
+  if (err.code === 'not_paired') { storageDel(DEVICE_KEY); openPairModal(); }
   hideEl('tasks-loading'); hideEl('view-list'); hideEl('tasks-empty'); showEl('tasks-error');
   $('error-message').textContent = err.status ? err.message : 'אין חיבור לשרת. מנסה שוב...';
   $('status-dot').className = 'w-2 h-2 rounded-full bg-red-400 transition-colors duration-500';
@@ -205,25 +205,6 @@ function setMessages(msgs) {
   showEl('messages-bar');
 }
 
-// ── גרירת ה-Resizer (עכבר ומגע) ───────────────────────────────────────────
-(() => {
-  const resizer = $('resizer'), main = $('main-section'), aside = $('aside-section');
-  const container = main.parentElement;
-  let resizing = false;
-  const saved = parseFloat(storageGet('family-board-split'));
-  if (saved >= 10 && saved <= 90) { aside.style.width = saved + '%'; main.style.width = (100 - saved) + '%'; }
-  resizer.addEventListener('pointerdown', (e) => { resizing = true; resizer.setPointerCapture(e.pointerId); document.body.style.cursor = 'col-resize'; });
-  resizer.addEventListener('pointermove', (e) => {
-    if (!resizing) return;
-    const r = container.getBoundingClientRect();
-    const pct = ((e.clientX - r.left) / r.width) * 100;
-    if (pct >= 10 && pct <= 90) { main.style.width = (100 - pct) + '%'; aside.style.width = pct + '%'; storageSet('family-board-split', pct.toFixed(1)); }
-  });
-  const stop = () => { resizing = false; document.body.style.cursor = ''; };
-  resizer.addEventListener('pointerup', stop);
-  resizer.addEventListener('pointercancel', stop);
-})();
-
 // ── PIN – יתרה של ילד ────────────────────────────────────────────────────
 function openPinModal() {
   if (!selectedChild) return;
@@ -255,56 +236,32 @@ function displayBalance(balance) {
   window._balTimer = setTimeout(() => { hideEl('balance-display'); $('balance-bar').className = 'h-1'; }, 20 * 1000); // מסתיר שוב אחרי 20 שניות
 }
 
-// ── קוד מנהל: חיבור מכשיר חדש / יציאה ממצב קיוסק ────────────────────────
-let adminMode = 'exit';
-function openAdminModal(mode) {
-  adminMode = mode;
-  const pair = mode === 'pair';
-  $('admin-modal-icon').textContent = pair ? '🏠' : '🔐';
-  $('admin-modal-title').textContent = pair ? 'חיבור המסך ללוח המשפחתי' : 'כניסת מנהל';
-  $('admin-modal-sub').textContent = pair ? 'הזן את קוד המנהל פעם אחת. המכשיר ייזכר.' : 'יציאה ממצב קיוסק וניהול הלוח';
-  $('admin-cancel').classList.toggle('hidden', pair);
+// ── חיבור הטאבלט ללוח (פעם אחת, הורה מזין את קוד המנהל) ──────────────────
+// אין מהטאבלט שום גישה לניהול: הקוד רק מאשר את המכשיר לצפייה.
+function openPairModal() {
   $('admin-input').value = ''; hideEl('admin-error');
   showEl('admin-modal');
   setTimeout(() => $('admin-input').focus(), 50);
 }
-function closeAdminModal() { if (adminMode !== 'pair') hideEl('admin-modal'); }
 
-async function submitAdminCode() {
+async function submitPairCode() {
   const code = $('admin-input').value.trim();
   if (!code) return;
   try {
-    const r = await api('/api/login', { method: 'POST', body: { code, device: adminMode === 'pair', admin: adminMode === 'exit' } });
-    if (adminMode === 'pair') {
-      storageSet(DEVICE_KEY, r.device);
-      hideEl('admin-modal');
-      fetchDashboard();
-    } else {
-      try { sessionStorage.setItem('family-board-admin', r.admin); } catch {}
-      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-      location.href = '/admin.html';
-    }
+    const r = await api('/api/login', { method: 'POST', body: { code, device: true } });
+    storageSet(DEVICE_KEY, r.device);
+    hideEl('admin-modal');
+    fetchDashboard();
   } catch (e) {
     $('admin-error').textContent = e.message; showEl('admin-error');
     $('admin-input').value = '';
   }
 }
 
-// 5 לחיצות מהירות על "משפחת קפלן 🏠" בפינה ← בקשת קוד מנהל
-(() => {
-  let taps = [];
-  $('kiosk-zone').addEventListener('pointerdown', () => {
-    const now = Date.now();
-    taps = taps.filter(t => now - t < 3000);
-    taps.push(now);
-    if (taps.length >= 5) { taps = []; openAdminModal('exit'); }
-  });
-})();
-
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Enter') return;
   if (!$('pin-modal').classList.contains('hidden')) verifyPin();
-  else if (!$('admin-modal').classList.contains('hidden')) submitAdminCode();
+  else if (!$('admin-modal').classList.contains('hidden')) submitPairCode();
 });
 
 // ── Toast ───────────────────────────────────────────────────────────────
@@ -333,7 +290,7 @@ document.addEventListener('contextmenu', (e) => e.preventDefault());
 document.addEventListener('DOMContentLoaded', () => {
   updateClock(); setInterval(updateClock, 1000);
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
-  if (!storageGet(DEVICE_KEY)) { hideEl('tasks-loading'); openAdminModal('pair'); }
+  if (!storageGet(DEVICE_KEY)) { hideEl('tasks-loading'); openPairModal(); }
   else fetchDashboard();
   // רענון מלא פעם ביום בלילה (מקבל עדכוני גרסה)
   setInterval(() => { const n = new Date(); if (n.getHours() === 3 && n.getMinutes() === 30) location.reload(); }, 60 * 1000);
