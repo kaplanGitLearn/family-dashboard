@@ -6,7 +6,7 @@
 const AUTO_REFRESH_MS = 2 * 60 * 1000;
 const DEVICE_KEY = 'family-board-device';
 let currentView = 'list', selectedChild = null;
-let cachedTasks = [], childPhotos = {};
+let cachedTasks = [], childPhotos = {}, childOrder = [];
 let isFetching = false, autoRefreshTimer = null, countdownTimer = null;
 let calendarSrcLoaded = null;
 
@@ -83,7 +83,9 @@ function showChildList(animate) {
   const grouped = cachedTasks.reduce((acc, t) => { (acc[t.child] = acc[t.child] || []).push(t); return acc; }, {});
   const container = $('view-list');
 
-  container.innerHTML = Object.keys(grouped).map(name => `
+  // כל הילדים תמיד מוצגים (כדי שכל ילד יוכל ללחוץ על השם שלו ולראות יתרה), גם בלי משימות
+  const names = [...childOrder, ...Object.keys(grouped).filter(n => !childOrder.includes(n))];
+  container.innerHTML = names.map(name => `
     <div class="child-list-card w-full text-right rounded-2xl overflow-hidden bg-slate-800 border-r-4 ${getAccent(name).border} shadow-lg cursor-pointer" data-child="${esc(name)}">
       <div class="px-4 pt-3 pb-3 text-right">
         <div class="flex items-center gap-2.5 mb-3">
@@ -91,17 +93,17 @@ function showChildList(animate) {
           <p class="font-bold text-slate-100 text-base">${esc(name)}</p>
         </div>
         <div class="space-y-2">
-          ${grouped[name].map(t => `
+          ${(grouped[name] || []).map(t => `
             <div class="flex items-center justify-between gap-3 p-2 bg-slate-700/40 rounded-lg">
               <p class="text-base text-slate-200 flex-1 text-right">${esc(t.text)}</p>
               <p class="text-slate-400 font-bold shrink-0 tabular-nums">${esc(t.time || '')}</p>
-            </div>`).join('')}
+            </div>`).join('') || '<p class="text-sm text-slate-500 text-right px-2">אין משימות היום</p>'}
         </div>
       </div>
     </div>`).join('');
 
   hideEl('view-detail');
-  if (cachedTasks.length) { showEl('view-list'); hideEl('tasks-empty'); } else { hideEl('view-list'); showEl('tasks-empty'); }
+  if (names.length) { showEl('view-list'); hideEl('tasks-empty'); } else { hideEl('view-list'); showEl('tasks-empty'); }
   if (animate) { container.classList.add('anim-slide-left'); setTimeout(() => container.classList.remove('anim-slide-left'), 300); }
 }
 
@@ -147,6 +149,7 @@ $('view-list').addEventListener('click', (e) => {
 function onDashboardData(data) {
   cachedTasks = data.tasks || [];
   childPhotos = {};
+  childOrder = (data.children || []).map(c => c.name);
   (data.children || []).forEach(c => { childPhotos[c.name] = c.photo; getAccent(c.name); });
   cachedTasks.forEach(t => getAccent(t.child));
 
