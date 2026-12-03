@@ -44,7 +44,10 @@
     .hidden { display: none !important; }
     #view-list { display: grid; grid-auto-rows: max-content; gap: 0.625rem; padding: 0.75rem; }
 
-    .msg-item + .msg-item::before { content: '•'; margin: 0 0.75rem; color: #64748b; }
+    .msg-item { display: inline-block; }
+    .msg-item + .msg-item::before { content: '•'; margin: 0 1rem; color: #fecaca; }
+    @keyframes msgPulse { 0%, 100% { background-color: #dc2626; } 50% { background-color: #b91c1c; } }
+    .msg-pulse { animation: msgPulse 2.5s ease-in-out infinite; }
   </style>
 </head>
 
@@ -55,12 +58,13 @@
       <span id="greeting-emoji" class="text-xl"></span>
       <span id="greeting-text" class="text-sm font-semibold text-slate-200 tracking-wide"></span>
     </div>
-    <!-- ▸ הודעות קצרות -->
-    <div id="messages-bar" class="hidden flex-1 min-w-0 flex items-center justify-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30">
-      <span class="text-base">📢</span>
-      <p id="messages-text" class="text-sm font-semibold text-amber-200 truncate"></p>
-    </div>
     <span class="text-xs text-slate-500 font-medium tracking-widest shrink-0"><span id="family-name">משפחת קפלן</span> 🏠</span>
+  </div>
+
+  <!-- ▸ הודעות: פס אדום בולט ברוחב המסך (בסגנון ההתראה האדומה של הקוד המקורי) -->
+  <div id="messages-bar" class="hidden shrink-0 flex items-center justify-center gap-4 px-6 py-3 bg-red-600 border-y-2 border-red-700 shadow-lg msg-pulse">
+    <span class="text-3xl shrink-0">📢</span>
+    <p id="messages-text" class="text-white font-bold text-2xl leading-snug text-center"></p>
   </div>
 
   <!-- ▸ Toast Notification -->
